@@ -1,12 +1,34 @@
-# cspell:ignore executemany Okafor Emeka Udo executescript
+# cspell:ignore executemany Okafor Emeka Udo executescript clsroom
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import sqlite3
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import CallToolResult, TextContent, ToolAnnotations
 from pydantic import BaseModel, Field
+
+# Data tools return
+class Student(BaseModel):
+    """One active student."""
+
+    name:str = Field(description="The student's first and last name in the same order")
+    clsroom:str = Field(description="The student's assigned classroom")
+
+class Payment(BaseModel):
+    """Payment information on a students fee."""
+
+    name:str = Field(description="The student's name")
+    amount:int = Field(description="The total amount paid or owed")
+    status:Literal['paid', 'owes'] = Field(description="The status of the fee")
+
+# Hints for host
+SCHOOL_TOOL_ANNOTATIONS = ToolAnnotations(
+    read_only_hint=True,
+    destructive_hint=False,
+    idempotent_hint=True,
+    open_world_hint=False
+)
 
 # Create tables
 db = sqlite3.connect(':memory:', check_same_thread=False)
@@ -46,3 +68,36 @@ db.executemany(
     'UPDATE students SET payment_id = ? WHERE id = ?',
     [('2', '1'), ('3', '2'), ('1', '3')]
 )
+
+# Helpers
+def make_status_request(payment_id: Annotated[str, 'The unique identifier of the payment status requested']):
+    query = '''
+        SELECT
+            payment.amount,
+            payment.status,
+            student.name
+        FROM payments
+        WHERE id = ?
+        INNER JOIN students ON payments.student_id = students.id
+    '''
+    try:
+        row = db.execute(
+            query,
+            (payment_id,)
+        ).fetchone()
+        return row
+    except Exception as e:
+        print(f'[REQUEST FAILED]: {e}')
+        return None
+
+def format_student(student: Student):
+    return '\n'.join(
+        [
+            f"Name: {student.name}",
+            f"Classroom: {student.clsroom}"
+        ]
+    )
+
+def format_payment(payment: Payment):
+    return f"{payment.name}'s {payment.status} {payment.amount}"
+
