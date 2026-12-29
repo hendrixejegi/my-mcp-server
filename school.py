@@ -137,7 +137,7 @@ def school_get_student(student_id: Annotated[str, 'The unique identifier of the 
     Retrieves a student's information from the school database.
     Accepts a student ID and returns the student's name and current class.
     If no student matches the supplied ID, it returns an error explaining
-    which IDs are available and how to proceed.
+    the issue and how to proceed.
     """
 
     row = db.execute(
@@ -148,8 +148,7 @@ def school_get_student(student_id: Annotated[str, 'The unique identifier of the 
     if not row:
         raise ToolError(
             f"No student found with ID {student_id}. "
-            "Valid student IDs are 1, 2, and 3. "
-            "Try one of these IDs or use school_search_students to find a student."
+            "Use school_search_students to find a student."
         )
 
     student = Student(
