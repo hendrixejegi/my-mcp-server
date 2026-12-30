@@ -132,7 +132,7 @@ def format_search_result(results: list[SearchResult]):
 
 # Tools
 @mcp.tool(title="School: Get Student", annotations=SCHOOL_TOOL_ANNOTATIONS)
-def school_get_student(student_id: Annotated[str, 'The unique identifier of the student to retrieve']) -> Annotated[CallToolResult, Student]:
+def school_get_student(student_id: Annotated[str, Field(description='The unique identifier of the student to retrieve')]) -> Annotated[CallToolResult, Student]:
     """
     Retrieves a student's information from the school database.
     Accepts a student ID and returns the student's name and current class.
@@ -161,7 +161,7 @@ def school_get_student(student_id: Annotated[str, 'The unique identifier of the 
     )
 
 @mcp.tool(title="School: Check Payment Status", annotations=SCHOOL_TOOL_ANNOTATIONS)
-def school_check_payment_status(payment_id: Annotated[str, 'The unique identifier of the payment to check']) -> Annotated[CallToolResult, Payment]:
+def school_check_payment_status(payment_id: Annotated[str, Field(description='The unique identifier of the payment to check')]) -> Annotated[CallToolResult, Payment]:
     """
     Checks the status of a payment through the school's payment API.
     Accepts a payment ID and returns the associated student's name and payment's status.

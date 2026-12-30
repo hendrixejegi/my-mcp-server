@@ -5,6 +5,7 @@ import asyncio
 from mcp import Client
 from mcp.types import TextContent
 from school import mcp
+from tool_lint import lint_all
 
 async def call(name, arguments):
     async with Client(mcp) as client:
@@ -15,8 +16,22 @@ async def tool_names():
         listing = await client.list_tools()
         return sorted(tool.name for tool in listing.tools)
 
+async def lint_all_tools():
+    async with Client(mcp) as client:
+        listing = await client.list_tools()
+        problems = lint_all(listing.tools)
+        return problems
+
 def test_three_tools_are_listed():
-    assert asyncio.run(tool_names()) == ["school_check_payment_status", "school_get_student", "school_search_students"]
+    assert asyncio.run(tool_names()) == [
+        "school_check_payment_status",
+        "school_get_student",
+        "school_search_students"
+    ]
+
+def test_tool_lint_has_no_error():
+    result = asyncio.run(lint_all_tools())
+    assert len(result) == 0
 
 def test_retrieves_existing_student():
     result = asyncio.run(call('school_get_student', {'student_id': '1'}))
