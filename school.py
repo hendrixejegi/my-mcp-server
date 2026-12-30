@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 
 # Data tools return
 class Student(BaseModel):
-    """One active student."""
+    """One student."""
 
     name:str = Field(description="The student's first and last name in the same order")
     cls_room:str = Field(description="The student's assigned classroom")
@@ -19,14 +19,15 @@ class Payment(BaseModel):
     """Payment information on a students fee."""
 
     name:str = Field(description="The student's name")
-    amount:int = Field(description="The total amount paid or owed")
+    amount:int = Field(description="The total fee paid or owed depending on status")
     status:Literal['paid', 'owes'] = Field(description="The status of the fee")
 
 class SearchResult(Student):
     "Student search result"
 
-    payment_id:str = Field(description="The student's payment ID")
-
+    payment_id: str | None = Field(
+        description="The student's payment ID, if one exists"
+    )
 class SearchResults(BaseModel):
     """Student search results."""
 
@@ -50,8 +51,7 @@ db.executescript('''
     CREATE TABLE students (
         id TEXT PRIMARY KEY,
         name TEXT,
-        class TEXT,
-        payment_id TEXT REFERENCES payments(id)
+        class TEXT
     );
 
     CREATE TABLE payments (
@@ -62,11 +62,11 @@ db.executescript('''
     );
 ''')
 db.executemany(
-    'INSERT INTO students VALUES (?,?,?,?)',
+    'INSERT INTO students VALUES (?,?,?)',
     [
-        ('1', 'Ada Okafor', 'Primary 3', None),
-        ('2', 'Divine Emeka', 'Primary 6', None),
-        ('3', 'Esther Okafor', 'Nursery 2', None),
+        ('1', 'Ada Okafor', 'Primary 3'),
+        ('2', 'Divine Emeka', 'Primary 6'),
+        ('3', 'Esther Okafor', 'Nursery 2'),
     ]
 )
 db.executemany(
@@ -76,10 +76,6 @@ db.executemany(
         ('2', '1', 100, 'owes'),
         ('3', '2', 80, 'paid'),
     ]
-)
-db.executemany(
-    'UPDATE students SET payment_id = ? WHERE id = ?',
-    [('2', '1'), ('3', '2'), ('1', '3')]
 )
 
 # Helpers
@@ -93,15 +89,8 @@ def make_status_request(payment_id: str):
         INNER JOIN students ON payments.student_id = students.id
         WHERE payments.id = ?
     '''
-    try:
-        row = db.execute(
-            sql,
-            (payment_id,)
-        ).fetchone()
-        return row
-    except Exception as e:
-        print(f'[REQUEST FAILED]: {e}')
-        return None
+
+    return db.execute(sql, (payment_id,)).fetchone()
 
 def format_student(student: Student):
     return '\n'.join(
@@ -135,9 +124,12 @@ def format_search_result(results: list[SearchResult]):
 def school_get_student(student_id: Annotated[str, Field(description='The unique identifier of the student to retrieve')]) -> Annotated[CallToolResult, Student]:
     """
     Retrieves a student's information from the school database.
+
     Accepts a student ID and returns the student's name and current class.
     If no student matches the supplied ID, it returns an error explaining
     the issue and how to proceed.
+
+    This tool only retrieves existing student information. It does not search by name or modify student records.
     """
 
     row = db.execute(
@@ -164,9 +156,12 @@ def school_get_student(student_id: Annotated[str, Field(description='The unique 
 def school_check_payment_status(payment_id: Annotated[str, Field(description='The unique identifier of the payment to check')]) -> Annotated[CallToolResult, Payment]:
     """
     Checks the status of a payment through the school's payment API.
+
     Accepts a payment ID and returns the associated student's name and payment's status.
     If no payment matches the supplied ID, it returns an error explaining
     the issue and suggesting the next step.
+
+    Use this tool when you need to verify the status of a student's fee payment. It simulates a payment provider response using locally stored fictional payment records. It does not initiate payments, process refunds, or modify payment records.
     """
 
     row = make_status_request(payment_id)
@@ -205,14 +200,21 @@ def school_search_students(
 
     sql = '''
         SELECT
-            name,
-            class,
-            payment_id
+            students.name,
+            students.class,
+            payments.id
         FROM students
-        WHERE
-            name LIKE ? OR id = ?
+        LEFT JOIN payments ON students.id = payments.student_id
+        WHERE students.name LIKE ? OR students.id = ?
         LIMIT ?
     '''
+
+    query = query.strip()
+
+    if not query:
+        raise ToolError(
+            "Search query cannot be empty. Provide a student's name or ID."
+        )
 
     rows = db.execute(
         sql,
