@@ -30,9 +30,23 @@ def test_unknown_student_gives_an_error_the_model_can_act_on():
     assert isinstance(result.content[0], TextContent)
     assert 'school_search_students' in result.content[0].text
 
-def test_checks_payment_status():
+def test_retrieves_payment_status_amount_and_name():
     result = asyncio.run(call('school_check_payment_status', {'payment_id': '2'}))
     assert not result.is_error
     assert isinstance(result.content[0], TextContent)
     assert 'owes' in result.content[0].text
     assert '100' in result.content[0].text
+    assert 'Ada Okafor' in result.content[0].text
+
+def test_unknown_payment_gives_an_error_the_model_can_act_on():
+    result = asyncio.run(call('school_check_payment_status', {'payment_id': '4'}))
+    assert result.is_error
+    assert isinstance(result.content[0], TextContent)
+    assert 'school_search_students' in result.content[0].text
+
+def test_search_finds_both_students_named_okafor():
+    result = asyncio.run(call('school_search_students', {'query': 'okafor'}))
+    assert not result.is_error
+    assert isinstance(result.content[0], TextContent)
+    assert 'Ada Okafor' in result.content[0].text
+    assert 'Esther Okafor' in result.content[0].text

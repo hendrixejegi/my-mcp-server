@@ -1,4 +1,4 @@
-# cspell:ignore executemany Okafor Emeka Udo executescript clsroom
+# cspell:ignore executemany Okafor Emeka Udo executescript clsroom mcpserver
 
 from typing import Annotated, Literal
 
@@ -66,7 +66,7 @@ db.executemany(
     [
         ('1', 'Ada Okafor', 'Primary 3', None),
         ('2', 'Divine Emeka', 'Primary 6', None),
-        ('3', 'Esther Udo', 'Nursery 2', None),
+        ('3', 'Esther Okafor', 'Nursery 2', None),
     ]
 )
 db.executemany(
@@ -84,7 +84,7 @@ db.executemany(
 
 # Helpers
 def make_status_request(payment_id: str):
-    query = '''
+    sql = '''
         SELECT
             payments.amount,
             payments.status,
@@ -95,7 +95,7 @@ def make_status_request(payment_id: str):
     '''
     try:
         row = db.execute(
-            query,
+            sql,
             (payment_id,)
         ).fetchone()
         return row
@@ -203,7 +203,7 @@ def school_search_students(
     it returns an error with guidance on how to refine the search query.
     """
 
-    query = '''
+    sql = '''
         SELECT
             name,
             class,
@@ -215,13 +215,13 @@ def school_search_students(
     '''
 
     rows = db.execute(
-        query,
+        sql,
         ('%' + query + '%', query, limit)
     ).fetchall()
 
     if not rows:
         raise ToolError(
-            'No orders match ' + repr(query) + '. Try part of the customer name, or an id like ORD-1001.'
+            'No students match ' + repr(query) + '. Try part of the student name, or an id like 1, 2, or 3.'
         )
 
     result = SearchResults(
