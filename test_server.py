@@ -38,6 +38,10 @@ def test_retrieves_existing_student():
     assert not result.is_error
     assert isinstance(result.content[0], TextContent)
     assert 'Ada Okafor' in result.content[0].text
+    assert 'Primary 3' in result.content[0].text
+
+    assert result.structured_content['name'] == 'Ada Okafor'
+    assert result.structured_content['cls_room'] == 'Primary 3'
 
 def test_unknown_student_gives_an_error_the_model_can_act_on():
     result = asyncio.run(call('school_get_student', {'student_id': '6'}))
@@ -53,6 +57,10 @@ def test_retrieves_payment_status_amount_and_name():
     assert '100' in result.content[0].text
     assert 'Ada Okafor' in result.content[0].text
 
+    assert result.structured_content['name'] == 'Ada Okafor'
+    assert result.structured_content['status'] == 'owes'
+    assert result.structured_content['amount'] == 100
+
 def test_unknown_payment_gives_an_error_the_model_can_act_on():
     result = asyncio.run(call('school_check_payment_status', {'payment_id': '4'}))
     assert result.is_error
@@ -65,3 +73,21 @@ def test_search_finds_both_students_named_okafor():
     assert isinstance(result.content[0], TextContent)
     assert 'Ada Okafor' in result.content[0].text
     assert 'Esther Okafor' in result.content[0].text
+    assert len(result.structured_content['results']) == 2
+
+def test_search_respects_result_limit():
+    result = asyncio.run(call(
+        'school_search_students',
+        {'query': 'okafor', 'limit': 1}
+    ))
+
+    assert not result.is_error
+    assert len(result.structured_content['results']) == 1
+
+def test_search_rejects_invalid_limit():
+    result = asyncio.run(call(
+        'school_search_students',
+        {'query': 'okafor', 'limit': 0}
+    ))
+
+    assert result.is_error
