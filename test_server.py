@@ -29,3 +29,10 @@ def test_unknown_student_gives_an_error_the_model_can_act_on():
     assert result.is_error
     assert isinstance(result.content[0], TextContent)
     assert 'school_search_students' in result.content[0].text
+
+def test_checks_payment_status():
+    result = asyncio.run(call('school_check_payment_status', {'payment_id': '2'}))
+    assert not result.is_error
+    assert isinstance(result.content[0], TextContent)
+    assert 'owes' in result.content[0].text
+    assert '100' in result.content[0].text

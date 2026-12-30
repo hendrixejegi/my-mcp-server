@@ -73,7 +73,7 @@ db.executemany(
     'INSERT INTO payments VALUES (?,?,?,?)',
     [
         ('1', '3', 120, 'paid'),
-        ('2', '1', 100, 'owed'),
+        ('2', '1', 100, 'owes'),
         ('3', '2', 80, 'paid'),
     ]
 )
@@ -86,12 +86,12 @@ db.executemany(
 def make_status_request(payment_id: str):
     query = '''
         SELECT
-            payment.amount,
-            payment.status,
-            student.name
+            payments.amount,
+            payments.status,
+            students.name
         FROM payments
-        WHERE id = ?
         INNER JOIN students ON payments.student_id = students.id
+        WHERE payments.id = ?
     '''
     try:
         row = db.execute(
